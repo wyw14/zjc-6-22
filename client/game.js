@@ -1,4 +1,4 @@
-﻿const API_BASE_URL = 'http://localhost:6051/api';
+﻿﻿const API_BASE_URL = 'http://localhost:6051/api';
 
 const CARD_EMOJIS = {
   1: '馃惗',
@@ -34,6 +34,8 @@ let moves = 0;
 let timer = null;
 let startTime = null;
 let elapsedTime = 0;
+let penaltyTime = 0;
+let penaltyCount = 0;
 let gameStarted = false;
 let isProcessing = false;
 
@@ -49,6 +51,8 @@ function resetGameState() {
   matchedPairs = 0;
   moves = 0;
   elapsedTime = 0;
+  penaltyTime = 0;
+  penaltyCount = 0;
   gameStarted = false;
   isProcessing = false;
   
@@ -60,6 +64,7 @@ function resetGameState() {
   updateTimerDisplay();
   movesEl.textContent = '0';
   matchedEl.textContent = '0/8';
+  updatePenaltyDisplay();
   gameBoard.innerHTML = '';
 }
 
@@ -156,6 +161,11 @@ function checkMatch() {
       }
     }, 500);
   } else {
+    penaltyCount++;
+    penaltyTime += 3000;
+    startTime -= 3000;
+    updatePenaltyDisplay();
+    showPenaltyToast();
     setTimeout(() => {
       unflipCard(card1);
       unflipCard(card2);
@@ -180,12 +190,42 @@ function updateTimerDisplay() {
   timerEl.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
+function updatePenaltyDisplay() {
+  const penaltyEl = document.getElementById('penalty');
+  if (penaltyEl) {
+    penaltyEl.textContent = penaltyCount;
+  }
+}
+
+function showPenaltyToast() {
+  let toast = document.getElementById('penaltyToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'penaltyToast';
+    toast.className = 'penalty-toast';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = '⚠️ 不匹配！+3秒惩罚';
+  toast.classList.remove('show');
+  void toast.offsetWidth;
+  toast.classList.add('show');
+  clearTimeout(toast._hideTimer);
+  toast._hideTimer = setTimeout(() => {
+    toast.classList.remove('show');
+  }, 1500);
+}
+
 function endGame() {
   clearInterval(timer);
   timer = null;
   
   finalTimeEl.textContent = timerEl.textContent;
   finalMovesEl.textContent = moves;
+  
+  const finalPenaltyEl = document.getElementById('finalPenalty');
+  if (finalPenaltyEl) {
+    finalPenaltyEl.textContent = penaltyCount;
+  }
   
   setTimeout(() => {
     winModal.classList.remove('hidden');
@@ -204,7 +244,8 @@ async function submitScore() {
       },
       body: JSON.stringify({
         time: timeInSeconds,
-        playerName: playerName
+        playerName: playerName,
+        penaltyCount: penaltyCount
       })
     });
 
@@ -255,7 +296,10 @@ function renderLeaderboard(leaderboard) {
         <span class="rank">#${index + 1}</span>
         <span class="name">${entry.playerName}</span>
       </span>
-      <span class="time">${timeStr}</span>
+      <span class="rank-stats">
+        <span class="time">${timeStr}</span>
+        <span class="penalty-badge">⚠️${entry.penaltyCount || 0}</span>
+      </span>
     `;
     
     leaderboardList.appendChild(li);

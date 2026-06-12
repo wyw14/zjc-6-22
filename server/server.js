@@ -1,4 +1,4 @@
-﻿const express = require('express');
+﻿﻿const express = require('express');
 const cors = require('cors');
 const path = require('path');
 
@@ -31,16 +31,17 @@ app.get('/api/shuffle', (req, res) => {
 });
 
 app.post('/api/score', (req, res) => {
-  const { time, playerName } = req.body;
+  const { time, playerName, penaltyCount } = req.body;
   
   if (typeof time !== 'number' || time <= 0) {
-    return res.status(400).json({ error: '鏃犳晥鐨勬垚缁╂暟鎹? });
+    return res.status(400).json({ error: '鏃犳晥鐨勬垚缁╂暟鎹?' });
   }
 
   const entry = {
     id: Date.now(),
     time: time,
     playerName: playerName || '鍖垮悕鐜╁',
+    penaltyCount: typeof penaltyCount === 'number' ? penaltyCount : 0,
     date: new Date().toLocaleString('zh-CN')
   };
 
